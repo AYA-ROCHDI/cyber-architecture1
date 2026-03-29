@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture Anti-Phishing — Système Multi-Agent IA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+  :root {
+    --bg: #0f0f1a; --surface: #1a1a2e; --border: #2a2a4a;
+    --text: #e8e8f0; --muted: #8888aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; padding: 40px 20px; }
+  .page-title { text-align: center; font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .page-subtitle { text-align: center; font-size: 13px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 40px; }
+  .section-label {
+    max-width: 1400px; margin: 0 auto 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; padding: 6px 16px;
+    border-radius: 6px; display: inline-block;
+  }
+  .section-mail { color: #6c63ff; border: 1px solid #3a3a6a; background: #1a1a3a; }
+  .section-url  { color: #e8921f; border: 1px solid #4a3a1a; background: #2a1a0a; }
+  .section-wrap { max-width: 1400px; margin: 0 auto 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1400px; margin: 0 auto 24px; }
+  .grid1 { max-width: 1400px; margin: 0 auto 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+  .card h2.mail { color: #8b85ff; }
+  .card h2.url  { color: #e8921f; }
+  .card p.desc { font-size: 11px; color: var(--muted); margin-bottom: 16px; font-family: 'JetBrains Mono', monospace; line-height: 1.5; }
+  svg { display: block; width: 100%; }
+  .sep { max-width: 1400px; margin: 32px auto 24px; border: none; border-top: 1px solid #2a2a4a; }
+</style>
+</head>
+<body>
+
+<div class="page-title">Détection des attaques Social Engineering par email</div>
+<div class="page-subtitle">conception d'un agent IA basé sur LLM, RAG et mémoire persistante</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- DIAGRAMME 1 — FORK CENTRAL -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="grid1">
+  <div class="card">
+    <h2 class="mail">Diagramme 1 — Flux central : Email reçu → Fork Mail / URL → Verdict</h2>
+    <p class="desc">Point d'entrée unique. L'agent détecte si l'email contient du texte suspect et/ou des URLs — chaque type suit son propre pipeline d'analyse, les scores sont agrégés pour le verdict final.</p>
+    <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6c63ff"/></marker>
+        <marker id="a1o" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e8921f"/></marker>
+        <marker id="a1r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#aaa"/></marker>
+        <marker id="a1g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#27ae60"/></marker>
+        <marker id="a1red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e74c3c"/></marker>
+      </defs>
+
+      <!-- Attaquant -->
+      <rect x="270" y="10" width="260" height="52" rx="8" fill="#7b2020" stroke="#c0392b" stroke-width="1.5"/>
+      <text x="400" y="31" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="13" fill="#fff">Attaquant externe</text>
+      <text x="400" y="50" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#ffaaaa">Phishing · Spoofing · Pièce jointe malveillante</text>
+
+      <line x1="400" y1="62" x2="400" y2="90" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a1)"/>
+      <text x="410" y="80" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">SMTP entrant</text>
+
+      <!-- Serveur mail -->
+      <rect x="270" y="92" width="260" height="52" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="400" y="113" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="13" fill="#e8e8f0">Serveur mail entreprise</text>
+      <text x="400" y="133" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">Postfix / Exchange — reçoit le mail brut</text>
+
+      <line x1="400" y1="144" x2="400" y2="172" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a1)"/>
+
+      <!-- MCP -->
+      <rect x="270" y="174" width="260" height="52" rx="8" fill="#3a2a6a" stroke="#6c63ff" stroke-width="1.5"/>
+      <text x="400" y="195" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="13" fill="#fff">MCP Server</text>
+      <text x="400" y="215" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#b0a8ff">Orchestre le pipeline · lance l'agent IA</text>
+
+      <line x1="400" y1="226" x2="400" y2="254" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a1)"/>
+
+      <!-- Agent -->
+      <rect x="240" y="256" width="320" height="52" rx="8" fill="#1a3a5c" stroke="#3498db" stroke-width="1.5"/>
+      <text x="400" y="277" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="13" fill="#fff">Agent IA — détection du contenu</text>
+      <text x="400" y="297" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#88c8ff">Analyse le mail · détecte URLs · lance les 2 pipelines</text>
+
+      <!-- FORK line -->
+      <line x1="400" y1="308" x2="400" y2="326" stroke="#6c63ff" stroke-width="1.5"/>
+      <line x1="160" y1="326" x2="640" y2="326" stroke="#6c63ff" stroke-width="1.5"/>
+
+      <!-- Left: MAIL pipeline -->
+      <line x1="160" y1="326" x2="160" y2="354" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a1)"/>
+      <text x="80" y="344" font-family="JetBrains Mono,monospace" font-size="9" fill="#8b85ff">Pipeline MAIL</text>
+      <rect x="60" y="356" width="200" height="52" rx="8" fill="#2a1a5a" stroke="#6c63ff" stroke-width="1.5"/>
+      <text x="160" y="377" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#b0a8ff">LLM + RAG 1 + Memory</text>
+      <text x="160" y="396" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888cc">Analyse texte · similarité emails</text>
+
+      <!-- Right: URL pipeline -->
+      <line x1="640" y1="326" x2="640" y2="354" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a1o)"/>
+      <text x="660" y="344" font-family="JetBrains Mono,monospace" font-size="9" fill="#e8921f">Pipeline URL</text>
+      <rect x="540" y="356" width="200" height="52" rx="8" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="640" y="377" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">VM Sandbox + RAG 2</text>
+      <text x="640" y="396" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#cc8844">DNS · SSL · PhishTank · URLhaus</text>
+
+      <!-- Merge to aggregation -->
+      <line x1="160" y1="408" x2="160" y2="428" stroke="#6c63ff" stroke-width="1.5"/>
+      <line x1="640" y1="408" x2="640" y2="428" stroke="#e8921f" stroke-width="1.5"/>
+      <line x1="160" y1="428" x2="640" y2="428" stroke="#6c63ff" stroke-width="1.5"/>
+      <line x1="400" y1="428" x2="400" y2="448" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a1)"/>
+
+      <!-- Agrégation -->
+      <rect x="230" y="450" width="340" height="42" rx="8" fill="#4a3000" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="400" y="468" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#ffb84d">Agrégation : Score Mail + Score URL</text>
+      <text x="400" y="484" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#e8921f">→ Verdict final : Quarantaine ou Livré à l'employé</text>
+    </svg>
+  </div>
+</div>
+
+<hr class="sep"/>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- PIPELINE MAIL — 3 DIAGRAMMES -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="section-wrap"><span class="section-label section-mail">Pipeline Mail — Analyse du texte</span></div>
+
+<div class="grid2">
+
+  <!-- DIAGRAMME 2 — Agent Core Mail -->
+  <div class="card">
+    <h2 class="mail">Diagramme 2 — Agent core : pipeline mail</h2>
+    <p class="desc">L'agent analyse le texte de l'email via 3 composants parallèles — score de menace texte calculé.</p>
+    <svg viewBox="0 0 380 420" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6c63ff"/></marker></defs>
+
+      <!-- Input -->
+      <rect x="90" y="10" width="200" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="190" y="29" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#e8e8f0">Email payload (texte)</text>
+      <text x="190" y="46" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">Objet + corps + headers</text>
+
+      <line x1="190" y1="56" x2="190" y2="84" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a2)"/>
+
+      <!-- Loop -->
+      <rect x="10" y="86" width="360" height="210" rx="10" fill="none" stroke="#3a3a5c" stroke-width="1.5" stroke-dasharray="6,4"/>
+      <text x="22" y="103" font-family="JetBrains Mono,monospace" font-size="9" fill="#5a5a7c">Agent reasoning loop — Mail</text>
+
+      <!-- LLM -->
+      <rect x="20" y="110" width="100" height="86" rx="8" fill="#1a3a5c" stroke="#3498db" stroke-width="1.5"/>
+      <text x="70" y="132" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#fff">LLM local</text>
+      <text x="70" y="149" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#88c8ff">Ollama / vLLM</text>
+      <text x="70" y="164" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#88c8ff">Comprend le texte</text>
+      <text x="70" y="179" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#88c8ff">Détecte l'intention</text>
+
+      <!-- RAG 1 -->
+      <rect x="140" y="110" width="100" height="86" rx="8" fill="#2a1a5a" stroke="#6c63ff" stroke-width="1.5"/>
+      <text x="190" y="132" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#fff">RAG 1</text>
+      <text x="190" y="149" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#b0a8ff">Dataset emails</text>
+      <text x="190" y="164" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#b0a8ff">phishing connus</text>
+      <text x="190" y="179" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#b0a8ff">ChromaDB / FAISS</text>
+
+      <!-- Memory -->
+      <rect x="260" y="110" width="100" height="86" rx="8" fill="#0a3a34" stroke="#0f9b8e" stroke-width="1.5"/>
+      <text x="310" y="132" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#fff">Memory</text>
+      <text x="310" y="149" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#7eeee6">Court terme</text>
+      <text x="310" y="164" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#7eeee6">Long terme</text>
+      <text x="310" y="179" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#7eeee6">Par employé/sender</text>
+
+      <!-- Converge -->
+      <line x1="70" y1="196" x2="70" y2="240" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a2)"/>
+      <line x1="190" y1="196" x2="190" y2="240" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a2)"/>
+      <line x1="310" y1="196" x2="310" y2="240" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a2)"/>
+
+      <!-- Aggregation inside loop -->
+      <rect x="20" y="242" width="340" height="46" rx="8" fill="#4a3000" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="190" y="262" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Agrégation score texte</text>
+      <text x="190" y="278" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#e8921f">LLM + similarité RAG 1 + historique Memory</text>
+
+      <line x1="190" y1="296" x2="190" y2="326" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a2)"/>
+
+      <!-- Output -->
+      <rect x="90" y="328" width="200" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="190" y="348" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#e8e8f0">Score Mail</text>
+      <text x="190" y="365" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">Transmis pour agrégation finale</text>
+
+      <!-- Aucune menace note -->
+      <text x="190" y="396" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#4a6a4a">→ Si score bas : email sain côté texte</text>
+      <text x="190" y="410" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#7a2a2a">→ Si score élevé : menace texte détectée</text>
+    </svg>
+  </div>
+
+  <!-- DIAGRAMME 3 — Pipeline RAG 1 -->
+  <div class="card">
+    <h2 class="mail">Diagramme 3 — Pipeline RAG 1 : emails phishing</h2>
+    <p class="desc">Préparation offline du dataset emails + traitement runtime de chaque email entrant via similarité vectorielle.</p>
+    <svg viewBox="0 0 380 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6c63ff"/></marker>
+        <marker id="a3g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#5a5a7c"/></marker>
+      </defs>
+
+      <!-- LEFT: Offline -->
+      <rect x="6" y="6" width="168" height="280" rx="8" fill="none" stroke="#3a3a5c" stroke-width="1.5" stroke-dasharray="5,4"/>
+      <text x="16" y="22" font-family="JetBrains Mono,monospace" font-size="9" fill="#5a5a7c">Offline — 1 seule fois</text>
+
+      <rect x="16" y="28" width="148" height="52" rx="7" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="90" y="49" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#e8e8f0">Dataset emails labellisés</text>
+      <text x="90" y="66" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888aa">phishing · safe · spoofing</text>
+
+      <line x1="90" y1="80" x2="90" y2="110" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a3)"/>
+
+      <rect x="16" y="112" width="148" height="52" rx="7" fill="#2a1a5a" stroke="#6c63ff" stroke-width="1.5"/>
+      <text x="90" y="133" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#b0a8ff">Embedding model</text>
+      <text x="90" y="150" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888cc">Encode email → vecteur</text>
+
+      <line x1="90" y1="164" x2="90" y2="194" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a3)"/>
+
+      <rect x="16" y="196" width="148" height="52" rx="7" fill="#1a2a5a" stroke="#3498db" stroke-width="1.5"/>
+      <text x="90" y="217" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#88c8ff">Vector store</text>
+      <text x="90" y="234" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#6699bb">ChromaDB / FAISS</text>
+
+      <!-- RIGHT: Runtime -->
+      <rect x="206" y="6" width="168" height="340" rx="8" fill="none" stroke="#3a3a5c" stroke-width="1.5" stroke-dasharray="5,4"/>
+      <text x="216" y="22" font-family="JetBrains Mono,monospace" font-size="9" fill="#5a5a7c">Runtime — chaque email</text>
+
+      <rect x="216" y="28" width="148" height="52" rx="7" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="290" y="49" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#e8e8f0">Email entrant</text>
+      <text x="290" y="66" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888aa">Objet + corps + headers</text>
+
+      <line x1="290" y1="80" x2="290" y2="110" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a3)"/>
+
+      <rect x="216" y="112" width="148" height="52" rx="7" fill="#2a1a5a" stroke="#6c63ff" stroke-width="1.5"/>
+      <text x="290" y="133" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#b0a8ff">Embedding model</text>
+      <text x="290" y="150" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888cc">Même modèle que dataset</text>
+
+      <line x1="290" y1="164" x2="290" y2="194" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a3)"/>
+
+      <rect x="216" y="196" width="148" height="52" rx="7" fill="#0a3a34" stroke="#0f9b8e" stroke-width="1.5"/>
+      <text x="290" y="217" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#7eeee6">Similarity search</text>
+      <text x="290" y="234" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#4aaaa4">Top-K emails similaires</text>
+
+      <line x1="290" y1="248" x2="290" y2="278" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a3)"/>
+
+      <rect x="216" y="280" width="148" height="52" rx="7" fill="#4a3000" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="290" y="301" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Contexte → LLM</text>
+      <text x="290" y="318" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#e8921f">Exemples similaires + label</text>
+
+      <!-- Cross arrow -->
+      <line x1="164" y1="222" x2="214" y2="222" stroke="#5a5a7c" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#a3g)"/>
+      <text x="168" y="216" font-family="JetBrains Mono,monospace" font-size="8" fill="#5a5a7c">index</text>
+
+      <!-- Output -->
+      <rect x="80" y="350" width="220" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="190" y="370" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#e8e8f0">Score similarité → agent</text>
+      <text x="190" y="387" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888aa">contribue au score mail final</text>
+
+      <line x1="290" y1="332" x2="290" y2="358" stroke="#6c63ff" stroke-width="1.5"/>
+      <line x1="290" y1="358" x2="192" y2="358" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a3)"/>
+    </svg>
+  </div>
+
+</div>
+
+<!-- DIAGRAMME 4 — Verdict Mail -->
+<div class="grid1">
+  <div class="card">
+    <h2 class="mail">Diagramme 4 — Verdict pipeline mail</h2>
+    <p class="desc">Si le score texte dépasse le seuil → l'email est bloqué indépendamment des URLs. Sinon → le score est transmis à l'agrégation finale.</p>
+    <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6c63ff"/></marker>
+        <marker id="a4r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#aaa"/></marker>
+      </defs>
+
+      <!-- Score mail input -->
+      <rect x="240" y="10" width="220" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="350" y="30" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#e8e8f0">Score Mail calculé</text>
+      <text x="350" y="47" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">LLM + RAG 1 + Memory agrégés</text>
+
+      <line x1="350" y1="56" x2="350" y2="82" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a4)"/>
+
+      <!-- Decision -->
+      <ellipse cx="350" cy="102" rx="130" ry="26" fill="#5a3a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="350" y="107" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#ffb84d">Score Mail &gt; seuil ?</text>
+
+      <!-- OUI -->
+      <line x1="230" y1="112" x2="120" y2="140" stroke="#aaa" stroke-width="1.5" marker-end="url(#a4r)"/>
+      <text x="155" y="130" font-family="JetBrains Mono,monospace" font-size="9" fill="#e74c3c">Oui</text>
+      <rect x="20" y="142" width="200" height="48" rx="8" fill="#5c1a1a" stroke="#c0392b" stroke-width="1.5"/>
+      <text x="120" y="162" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#fff">Quarantaine directe</text>
+      <text x="120" y="179" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#ffaaaa">Menace texte — email bloqué</text>
+
+      <!-- NON -->
+      <line x1="470" y1="112" x2="580" y2="140" stroke="#aaa" stroke-width="1.5" marker-end="url(#a4r)"/>
+      <text x="525" y="130" font-family="JetBrains Mono,monospace" font-size="9" fill="#27ae60">Non</text>
+      <rect x="480" y="142" width="200" height="48" rx="8" fill="#1a3a1a" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="580" y="162" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#fff">Score transmis</text>
+      <text x="580" y="179" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#aaffaa">→ Agrégation finale avec URL</text>
+    </svg>
+  </div>
+</div>
+
+<hr class="sep"/>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- PIPELINE URL — 3 DIAGRAMMES -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="section-wrap"><span class="section-label section-url">Pipeline URL — Analyse des liens</span></div>
+
+<div class="grid2">
+
+  <!-- DIAGRAMME 5 — Agent Core URL -->
+  <div class="card">
+    <h2 class="url">Diagramme 5 — Agent core : pipeline URL</h2>
+    <p class="desc">Les URLs extraites de l'email passent par une VM sandbox isolée puis par RAG 2 — score de malveillance URL calculé.</p>
+    <svg viewBox="0 0 380 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a5" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e8921f"/></marker>
+        <marker id="a5r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e74c3c"/></marker>
+      </defs>
+
+      <!-- Input -->
+      <rect x="90" y="10" width="200" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="190" y="29" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#e8e8f0">URLs extraites de l'email</text>
+      <text x="190" y="46" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">Regex / parser HTML</text>
+
+      <line x1="190" y1="56" x2="190" y2="84" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a5)"/>
+
+      <!-- Loop URL -->
+      <rect x="10" y="86" width="360" height="210" rx="10" fill="none" stroke="#4a3a1a" stroke-width="1.5" stroke-dasharray="6,4"/>
+      <text x="22" y="103" font-family="JetBrains Mono,monospace" font-size="9" fill="#7a5a2a">Agent reasoning loop — URL</text>
+
+      <!-- VM Sandbox -->
+      <rect x="20" y="110" width="150" height="106" rx="8" fill="none" stroke="#e74c3c" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <text x="95" y="126" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#e74c3c">VM Sandbox (isolée)</text>
+      <rect x="28" y="130" width="134" height="32" rx="6" fill="#3a1a1a" stroke="#c0392b" stroke-width="1"/>
+      <text x="95" y="145" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="10" fill="#ff8888">Résolution DNS</text>
+      <text x="95" y="158" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc6666">domaine · IP · TTL</text>
+      <rect x="28" y="168" width="134" height="32" rx="6" fill="#3a1a1a" stroke="#c0392b" stroke-width="1"/>
+      <text x="95" y="183" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="10" fill="#ff8888">Vérif. SSL + Navigation</text>
+      <text x="95" y="196" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc6666">certificat · redirections · screenshot</text>
+
+      <!-- RAG 2 -->
+      <rect x="200" y="110" width="150" height="106" rx="8" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="275" y="132" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#ffb84d">RAG 2</text>
+      <text x="275" y="150" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#e8921f">Dataset URLs malveillantes</text>
+      <text x="275" y="165" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc8844">PhishTank · URLhaus</text>
+      <text x="275" y="182" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc8844">Similarity search</text>
+      <text x="275" y="197" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc8844">Top-K URLs similaires</text>
+
+      <!-- Arrow VM → RAG2 -->
+      <line x1="170" y1="163" x2="198" y2="163" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a5)"/>
+      <text x="172" y="157" font-family="JetBrains Mono,monospace" font-size="7" fill="#8888aa">features</text>
+
+      <!-- Aggregation inside loop -->
+      <rect x="20" y="240" width="340" height="46" rx="8" fill="#4a3000" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="190" y="260" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Agrégation score URL</text>
+      <text x="190" y="276" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#e8921f">DNS + SSL + similarité RAG 2</text>
+
+      <line x1="275" y1="216" x2="275" y2="238" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a5)"/>
+      <line x1="95" y1="216" x2="95" y2="238" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a5)"/>
+
+      <line x1="190" y1="296" x2="190" y2="326" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a5)"/>
+
+      <!-- Output -->
+      <rect x="90" y="328" width="200" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="190" y="348" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#e8e8f0">Score URL</text>
+      <text x="190" y="365" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">Transmis pour agrégation finale</text>
+
+      <text x="190" y="396" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#4a6a4a">→ Si score bas : URLs saines</text>
+      <text x="190" y="410" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#7a2a2a">→ Si score élevé : URL malveillante détectée</text>
+    </svg>
+  </div>
+
+  <!-- DIAGRAMME 6 — Pipeline RAG 2 -->
+  <div class="card">
+    <h2 class="url">Diagramme 6 — Pipeline RAG 2 : URLs malveillantes</h2>
+    <p class="desc">Préparation offline du dataset URLs (PhishTank/URLhaus) + comparaison runtime de chaque URL extraite via similarité vectorielle.</p>
+    <svg viewBox="0 0 380 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e8921f"/></marker>
+        <marker id="a6g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#5a5a7c"/></marker>
+      </defs>
+
+      <!-- LEFT: Offline -->
+      <rect x="6" y="6" width="168" height="280" rx="8" fill="none" stroke="#4a3a1a" stroke-width="1.5" stroke-dasharray="5,4"/>
+      <text x="16" y="22" font-family="JetBrains Mono,monospace" font-size="9" fill="#7a5a2a">Offline — 1 seule fois</text>
+
+      <rect x="16" y="28" width="148" height="52" rx="7" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="90" y="49" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Dataset URLs malveillantes</text>
+      <text x="90" y="66" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#e8921f">PhishTank · URLhaus</text>
+
+      <line x1="90" y1="80" x2="90" y2="110" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a6)"/>
+
+      <rect x="16" y="112" width="148" height="52" rx="7" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="90" y="133" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Embedding model</text>
+      <text x="90" y="150" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc8844">Encode URL → vecteur</text>
+
+      <line x1="90" y1="164" x2="90" y2="194" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a6)"/>
+
+      <rect x="16" y="196" width="148" height="52" rx="7" fill="#3a1a00" stroke="#c0392b" stroke-width="1.5"/>
+      <text x="90" y="217" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ff8888">Vector store URLs</text>
+      <text x="90" y="234" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc6666">ChromaDB / FAISS</text>
+
+      <!-- RIGHT: Runtime -->
+      <rect x="206" y="6" width="168" height="340" rx="8" fill="none" stroke="#4a3a1a" stroke-width="1.5" stroke-dasharray="5,4"/>
+      <text x="216" y="22" font-family="JetBrains Mono,monospace" font-size="9" fill="#7a5a2a">Runtime — chaque URL</text>
+
+      <rect x="216" y="28" width="148" height="52" rx="7" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="290" y="49" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#e8e8f0">URL extraite</text>
+      <text x="290" y="66" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888aa">depuis l'email reçu</text>
+
+      <line x1="290" y1="80" x2="290" y2="110" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a6)"/>
+
+      <rect x="216" y="112" width="148" height="52" rx="7" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="290" y="133" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Embedding model</text>
+      <text x="290" y="150" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc8844">Même modèle que dataset</text>
+
+      <line x1="290" y1="164" x2="290" y2="194" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a6)"/>
+
+      <rect x="216" y="196" width="148" height="52" rx="7" fill="#3a1a1a" stroke="#c0392b" stroke-width="1.5"/>
+      <text x="290" y="217" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ff8888">Similarity search</text>
+      <text x="290" y="234" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc6666">Top-K URLs similaires</text>
+
+      <line x1="290" y1="248" x2="290" y2="278" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a6)"/>
+
+      <rect x="216" y="280" width="148" height="52" rx="7" fill="#4a3000" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="290" y="301" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Contexte → Agent</text>
+      <text x="290" y="318" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#e8921f">URLs similaires + label malveillant</text>
+
+      <!-- Cross arrow -->
+      <line x1="164" y1="222" x2="214" y2="222" stroke="#5a5a7c" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#a6g)"/>
+      <text x="168" y="216" font-family="JetBrains Mono,monospace" font-size="8" fill="#5a5a7c">index</text>
+
+      <!-- Output -->
+      <rect x="80" y="350" width="220" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="190" y="370" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#e8e8f0">Score malveillance → agent</text>
+      <text x="190" y="387" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888aa">contribue au score URL final</text>
+
+      <line x1="290" y1="332" x2="290" y2="358" stroke="#e8921f" stroke-width="1.5"/>
+      <line x1="290" y1="358" x2="192" y2="358" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a6)"/>
+    </svg>
+  </div>
+
+</div>
+
+<!-- DIAGRAMME 7 — Verdict URL -->
+<div class="grid1">
+  <div class="card">
+    <h2 class="url">Diagramme 7 — Verdict pipeline URL</h2>
+    <p class="desc">Si le score URL dépasse le seuil → l'email est bloqué indépendamment du texte. Sinon → le score est transmis à l'agrégation finale.</p>
+    <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a7" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#e8921f"/></marker>
+        <marker id="a7r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#aaa"/></marker>
+      </defs>
+
+      <rect x="240" y="10" width="220" height="46" rx="8" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="350" y="30" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#e8e8f0">Score URL calculé</text>
+      <text x="350" y="47" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#8888aa">DNS + SSL + RAG 2 agrégés</text>
+
+      <line x1="350" y1="56" x2="350" y2="82" stroke="#e8921f" stroke-width="1.5" marker-end="url(#a7)"/>
+
+      <ellipse cx="350" cy="102" rx="130" ry="26" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="350" y="107" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#ffb84d">Score URL &gt; seuil ?</text>
+
+      <line x1="230" y1="112" x2="120" y2="140" stroke="#aaa" stroke-width="1.5" marker-end="url(#a7r)"/>
+      <text x="155" y="130" font-family="JetBrains Mono,monospace" font-size="9" fill="#e74c3c">Oui</text>
+      <rect x="20" y="142" width="200" height="48" rx="8" fill="#5c1a1a" stroke="#c0392b" stroke-width="1.5"/>
+      <text x="120" y="162" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#fff">Quarantaine directe</text>
+      <text x="120" y="179" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#ffaaaa">URL malveillante — email bloqué</text>
+
+      <line x1="470" y1="112" x2="580" y2="140" stroke="#aaa" stroke-width="1.5" marker-end="url(#a7r)"/>
+      <text x="525" y="130" font-family="JetBrains Mono,monospace" font-size="9" fill="#27ae60">Non</text>
+      <rect x="480" y="142" width="200" height="48" rx="8" fill="#1a3a1a" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="580" y="162" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#fff">Score transmis</text>
+      <text x="580" y="179" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#aaffaa">→ Agrégation finale avec Mail</text>
+    </svg>
+  </div>
+</div>
+
+<hr class="sep"/>
+
+<!-- DIAGRAMME 8 — Agrégation finale + VMware -->
+<div class="grid2">
+
+  <!-- DIAGRAMME 8 — Agrégation finale -->
+  <div class="card">
+    <h2 class="mail">Diagramme 8 — Agrégation finale + livraison à l'employé</h2>
+    <p class="desc">Les scores Mail et URL sont combinés — décision finale : quarantaine si l'un ou l'autre dépasse le seuil, livraison à l'employé si tout est sain.</p>
+    <svg viewBox="0 0 380 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a8" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6c63ff"/></marker>
+        <marker id="a8r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#aaa"/></marker>
+      </defs>
+
+      <!-- Score Mail -->
+      <rect x="10" y="10" width="160" height="46" rx="8" fill="#2a1a5a" stroke="#6c63ff" stroke-width="1.5"/>
+      <text x="90" y="30" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#b0a8ff">Score Mail</text>
+      <text x="90" y="47" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#8888cc">LLM + RAG 1 + Memory</text>
+
+      <!-- Score URL -->
+      <rect x="210" y="10" width="160" height="46" rx="8" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="290" y="30" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="11" fill="#ffb84d">Score URL</text>
+      <text x="290" y="47" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#cc8844">VM Sandbox + RAG 2</text>
+
+      <!-- Converge -->
+      <line x1="90" y1="56" x2="90" y2="80" stroke="#6c63ff" stroke-width="1.5"/>
+      <line x1="290" y1="56" x2="290" y2="80" stroke="#e8921f" stroke-width="1.5"/>
+      <line x1="90" y1="80" x2="290" y2="80" stroke="#6c63ff" stroke-width="1.5"/>
+      <line x1="190" y1="80" x2="190" y2="100" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a8)"/>
+
+      <!-- Agrégation -->
+      <rect x="50" y="102" width="280" height="52" rx="8" fill="#4a3000" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="190" y="124" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#ffb84d">Agrégation finale</text>
+      <text x="190" y="142" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#e8921f">Score Mail + Score URL → score global</text>
+
+      <line x1="190" y1="154" x2="190" y2="180" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a8)"/>
+
+      <!-- Decision -->
+      <ellipse cx="190" cy="200" rx="120" ry="26" fill="#5a3a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="190" y="205" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#ffb84d">Score global &gt; seuil ?</text>
+
+      <!-- OUI -->
+      <line x1="80" y1="214" x2="80" y2="246" stroke="#aaa" stroke-width="1.5" marker-end="url(#a8r)"/>
+      <text x="30" y="234" font-family="JetBrains Mono,monospace" font-size="9" fill="#e74c3c">Oui</text>
+      <rect x="10" y="248" width="154" height="58" rx="8" fill="#5c1a1a" stroke="#c0392b" stroke-width="1.5"/>
+      <text x="87" y="270" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#fff">Quarantaine</text>
+      <text x="87" y="286" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#ffaaaa">Alerte admin · log</text>
+      <text x="87" y="299" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#ffaaaa">Feedback datasets</text>
+
+      <!-- NON -->
+      <line x1="300" y1="214" x2="300" y2="246" stroke="#aaa" stroke-width="1.5" marker-end="url(#a8r)"/>
+      <text x="310" y="234" font-family="JetBrains Mono,monospace" font-size="9" fill="#27ae60">Non</text>
+      <rect x="216" y="248" width="154" height="58" rx="8" fill="#1a4a2a" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="293" y="270" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="12" fill="#fff">Livré à l'employé</text>
+      <text x="293" y="286" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#aaffaa">Inbox normal</text>
+      <text x="293" y="299" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#aaffaa">Aucune menace détectée</text>
+
+      <!-- Note feedback -->
+      <text x="190" y="338" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#4a4a6a">Les cas bloqués enrichissent RAG 1 et RAG 2 automatiquement</text>
+    </svg>
+  </div>
+
+  <!-- Déploiement VMware (inchangé) -->
+  <div class="card">
+    <h2 class="mail">Déploiement VMware — 6 VMs on-premise</h2>
+    <p class="desc">6 machines virtuelles sur ESXi — tout reste dans le réseau entreprise, rien ne sort.</p>
+    <svg viewBox="0 0 380 360" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="a9" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6c63ff"/></marker></defs>
+      <rect x="4" y="4" width="372" height="290" rx="10" fill="none" stroke="#3a3a5c" stroke-width="2"/>
+      <text x="16" y="20" font-family="JetBrains Mono,monospace" font-size="9" fill="#5a5a7c">Réseau entreprise (on-premise)</text>
+      <rect x="14" y="28" width="352" height="186" rx="8" fill="none" stroke="#4a4a6a" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <text x="26" y="44" font-family="JetBrains Mono,monospace" font-size="9" fill="#6a6a8a">VMware ESXi host</text>
+      <!-- VM1 -->
+      <rect x="22" y="52" width="100" height="68" rx="7" fill="#2a2a4a" stroke="#5a5a7c" stroke-width="1.5"/>
+      <text x="72" y="72" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#e8e8f0">VM 1 — Mail server</text>
+      <text x="72" y="87" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#8888aa">Postfix / Dovecot</text>
+      <text x="72" y="100" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#8888aa">Intercepte SMTP</text>
+      <line x1="122" y1="86" x2="138" y2="86" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a9)"/>
+      <!-- VM2 -->
+      <rect x="140" y="52" width="100" height="68" rx="7" fill="#2a1a5a" stroke="#6c63ff" stroke-width="1.5"/>
+      <text x="190" y="72" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#fff">VM 2 — MCP Server</text>
+      <text x="190" y="87" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#b0a8ff">Python / Node.js</text>
+      <text x="190" y="100" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#b0a8ff">Orchestre l'agent</text>
+      <line x1="240" y1="86" x2="256" y2="86" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a9)"/>
+      <!-- VM3 -->
+      <rect x="258" y="52" width="100" height="68" rx="7" fill="#1a3a5c" stroke="#3498db" stroke-width="1.5"/>
+      <text x="308" y="72" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#fff">VM 3 — LLM</text>
+      <text x="308" y="87" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#88c8ff">Ollama + modèle</text>
+      <text x="308" y="100" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#88c8ff">LLaMA / Mistral</text>
+      <!-- Vertical arrows -->
+      <line x1="72" y1="120" x2="72" y2="154" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a9)"/>
+      <line x1="190" y1="120" x2="190" y2="154" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a9)"/>
+      <line x1="308" y1="120" x2="308" y2="154" stroke="#6c63ff" stroke-width="1.5" marker-end="url(#a9)"/>
+      <!-- VM4 -->
+      <rect x="22" y="156" width="100" height="50" rx="7" fill="#1a2a5a" stroke="#3498db" stroke-width="1.5"/>
+      <text x="72" y="174" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#fff">VM 4 — Vector DB</text>
+      <text x="72" y="189" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#88c8ff">ChromaDB / FAISS</text>
+      <!-- VM5 -->
+      <rect x="140" y="156" width="100" height="50" rx="7" fill="#0a3a34" stroke="#0f9b8e" stroke-width="1.5"/>
+      <text x="190" y="174" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#fff">VM 5 — Memory</text>
+      <text x="190" y="189" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#7eeee6">Redis + PostgreSQL</text>
+      <!-- VM6 -->
+      <rect x="258" y="156" width="100" height="50" rx="7" fill="#3a2a00" stroke="#e8921f" stroke-width="1.5"/>
+      <text x="308" y="174" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#ffb84d">VM 6 — Dashboard</text>
+      <text x="308" y="189" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#e8921f">Alertes · Logs</text>
+      <!-- Employees -->
+      <rect x="14" y="220" width="352" height="66" rx="8" fill="none" stroke="#2a4a2a" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="26" y="236" font-family="JetBrains Mono,monospace" font-size="9" fill="#4a6a4a">PCs employés (réseau interne)</text>
+      <rect x="24" y="242" width="96" height="36" rx="6" fill="#1a3a1a" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="72" y="264" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#fff">Employé A</text>
+      <rect x="142" y="242" width="96" height="36" rx="6" fill="#1a3a1a" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="190" y="264" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#fff">Employé B</text>
+      <rect x="260" y="242" width="96" height="36" rx="6" fill="#1a3a1a" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="308" y="264" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="9" fill="#fff">Employé C</text>
+      <text x="190" y="310" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#4a4a6a">Tout reste dans le réseau entreprise — aucune donnée externe</text>
+    </svg>
+  </div>
+
+</div>
+
+</body>
+</html>
